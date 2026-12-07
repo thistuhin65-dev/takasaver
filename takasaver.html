@@ -1,0 +1,1094 @@
+<!DOCTYPE html>
+<html lang="bn" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#090d16">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>TakaSaver Pro — Smart Savings & Goal Tracker (BDT ৳)</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Hind Siliguri -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Phosphor Icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <!-- Canvas Confetti -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'Hind Siliguri', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', 'Hind Siliguri', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+        html.dark body {
+            background-color: #090d16;
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(16, 185, 129, 0.14) 0px, transparent 50%),
+                radial-gradient(at 100% 0%, rgba(6, 182, 212, 0.14) 0px, transparent 50%);
+            background-attachment: fixed;
+            color: #f8fafc;
+        }
+        html:not(.dark) body {
+            background-color: #f1f5f9;
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(16, 185, 129, 0.12) 0px, transparent 50%),
+                radial-gradient(at 100% 0%, rgba(6, 182, 212, 0.12) 0px, transparent 50%);
+            background-attachment: fixed;
+            color: #0f172a;
+        }
+        html.dark .glass-card {
+            background: rgba(15, 23, 42, 0.72);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.4);
+        }
+        html:not(.dark) .glass-card {
+            background: rgba(255, 255, 255, 0.88);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(15, 23, 42, 0.08);
+            box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.06);
+        }
+        .progress-ring-circle {
+            transition: stroke-dashoffset 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+            transform: rotate(-90deg);
+            transform-origin: 50% 50%;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(100, 116, 139, 0.5);
+            border-radius: 9999px;
+        }
+        html.dark input[type="datetime-local"]::-webkit-calendar-picker-indicator {
+            filter: invert(1);
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-emerald-500 selection:text-white pb-16">
+
+    <!-- ================= 4-DIGIT PIN LOCK OVERLAY ================= -->
+    <div id="pinScreen" class="fixed inset-0 z-50 bg-slate-950/95 backdrop-blur-xl flex flex-col items-center justify-center p-6 hidden text-white">
+        <div class="w-16 h-16 rounded-2xl bg-emerald-500/20 border border-emerald-500/30 text-emerald-400 flex items-center justify-center mb-4 shadow-lg shadow-emerald-500/20">
+            <i class="ph-bold ph-lock-key text-3xl"></i>
+        </div>
+        <h2 class="text-xl font-bold mb-1">TakaSaver Pro লক করা আছে</h2>
+        <p id="pinErrorMsg" class="text-slate-400 text-sm mb-6">আপনার ৪-সংখ্যার গোপন পিন দিন</p>
+
+        <!-- PIN Dots -->
+        <div class="flex gap-4 mb-8" id="pinDots">
+            <div class="w-4 h-4 rounded-full border-2 border-slate-600 transition-all"></div>
+            <div class="w-4 h-4 rounded-full border-2 border-slate-600 transition-all"></div>
+            <div class="w-4 h-4 rounded-full border-2 border-slate-600 transition-all"></div>
+            <div class="w-4 h-4 rounded-full border-2 border-slate-600 transition-all"></div>
+        </div>
+
+        <!-- Keypad -->
+        <div class="grid grid-cols-3 gap-3 max-w-xs w-full">
+            <button onclick="enterPin('1')" class="p-4 rounded-2xl bg-slate-900 hover:bg-slate-800 active:scale-95 text-xl font-bold transition">1</button>
+            <button onclick="enterPin('2')" class="p-4 rounded-2xl bg-slate-900 hover:bg-slate-800 active:scale-95 text-xl font-bold transition">2</button>
+            <button onclick="enterPin('3')" class="p-4 rounded-2xl bg-slate-900 hover:bg-slate-800 active:scale-95 text-xl font-bold transition">3</button>
+            <button onclick="enterPin('4')" class="p-4 rounded-2xl bg-slate-900 hover:bg-slate-800 active:scale-95 text-xl font-bold transition">4</button>
+            <button onclick="enterPin('5')" class="p-4 rounded-2xl bg-slate-900 hover:bg-slate-800 active:scale-95 text-xl font-bold transition">5</button>
+            <button onclick="enterPin('6')" class="p-4 rounded-2xl bg-slate-900 hover:bg-slate-800 active:scale-95 text-xl font-bold transition">6</button>
+            <button onclick="enterPin('7')" class="p-4 rounded-2xl bg-slate-900 hover:bg-slate-800 active:scale-95 text-xl font-bold transition">7</button>
+            <button onclick="enterPin('8')" class="p-4 rounded-2xl bg-slate-900 hover:bg-slate-800 active:scale-95 text-xl font-bold transition">8</button>
+            <button onclick="enterPin('9')" class="p-4 rounded-2xl bg-slate-900 hover:bg-slate-800 active:scale-95 text-xl font-bold transition">9</button>
+            <button onclick="clearPin()" class="p-4 rounded-2xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 text-xs font-bold transition">মুছুন</button>
+            <button onclick="enterPin('0')" class="p-4 rounded-2xl bg-slate-900 hover:bg-slate-800 active:scale-95 text-xl font-bold transition">0</button>
+            <button onclick="promptPinReset()" class="p-4 rounded-2xl bg-slate-900 hover:bg-slate-800 text-slate-400 text-xs font-semibold transition">রিসেট</button>
+        </div>
+    </div>
+
+    <!-- ================= TOP NAVBAR ================= -->
+    <nav class="sticky top-0 z-30 glass-card border-b border-slate-500/10 px-4 py-3 mb-5">
+        <div class="max-w-5xl mx-auto flex items-center justify-between gap-2">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-400 to-cyan-500 flex items-center justify-center shadow-lg shadow-emerald-500/25 text-slate-950 font-extrabold text-xl">
+                    ৳
+                </div>
+                <div>
+                    <div class="flex items-center gap-1.5">
+                        <h1 class="text-lg sm:text-xl font-extrabold tracking-tight">TakaSaver</h1>
+                        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-500 border border-emerald-500/25">PRO</span>
+                    </div>
+                    <p class="text-[11px] text-slate-400 hidden sm:block">স্মার্ট সেভিংস ও টাইম ট্র্যাকার (BDT ৳)</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <button onclick="toggleTheme()" title="ডার্ক / লাইট মোড" class="p-2.5 rounded-xl bg-slate-500/10 hover:bg-slate-500/20 transition active:scale-95">
+                    <i id="themeIcon" class="ph-bold ph-sun text-lg text-amber-400"></i>
+                </button>
+                <button onclick="lockAppNow()" id="quickLockBtn" title="অ্যাপ লক করুন" class="hidden p-2.5 rounded-xl bg-slate-500/10 hover:bg-slate-500/20 transition active:scale-95">
+                    <i class="ph-bold ph-lock text-lg text-emerald-400"></i>
+                </button>
+                <button onclick="shareApp()" title="শেয়ার করুন" class="p-2.5 rounded-xl bg-slate-500/10 hover:bg-slate-500/20 transition active:scale-95">
+                    <i class="ph-bold ph-share-network text-lg text-cyan-400"></i>
+                </button>
+                <button onclick="openSettingsModal()" class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-500/10 hover:bg-slate-500/20 text-xs sm:text-sm font-semibold transition active:scale-95">
+                    <i class="ph-bold ph-gear text-base text-emerald-400"></i>
+                    <span class="hidden sm:inline">সেটিংস ও ব্যাকআপ</span>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- ================= MAIN CONTAINER ================= -->
+    <main class="max-w-5xl mx-auto px-4 space-y-5">
+
+        <!-- Multiple Goals Horizontal Selector -->
+        <section class="flex items-center gap-2 overflow-x-auto pb-1" id="goalTabsContainer">
+            <!-- Dynamic Goal Tabs injected via JS -->
+        </section>
+
+        <!-- Active Goal Banner + Live Countdown -->
+        <section class="glass-card rounded-3xl p-5 sm:p-6 relative overflow-hidden">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+                <!-- Goal Info -->
+                <div class="space-y-1.5">
+                    <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-cyan-500/10 border border-cyan-500/20 text-cyan-400 text-xs font-semibold">
+                        <i class="ph-fill ph-target"></i>
+                        <span>সক্রিয় সেভিংস গোল (Active Goal)</span>
+                    </div>
+                    <div class="flex items-center gap-2.5 flex-wrap">
+                        <h2 id="displayGoalName" class="text-2xl sm:text-3xl font-extrabold tracking-tight">স্বপ্নের বাইক / ল্যাপটপ ফান্ড</h2>
+                        <button onclick="openEditGoalModal()" class="p-2 rounded-xl bg-slate-500/10 hover:bg-cyan-500/20 text-slate-400 hover:text-cyan-400 transition" title="গোল এডিট করুন">
+                            <i class="ph-bold ph-pencil-simple text-base"></i>
+                        </button>
+                    </div>
+                    <p class="text-xs sm:text-sm text-slate-400 flex items-center gap-1.5">
+                        <i class="ph-bold ph-calendar-check text-emerald-400"></i>
+                        <span>শেষ সময় (Deadline): <strong id="displayDeadlineText" class="text-slate-200 dark:text-slate-200 font-semibold">--</strong></span>
+                    </p>
+                </div>
+
+                <!-- Live Countdown Boxes -->
+                <div class="flex flex-col sm:items-end gap-1.5">
+                    <span id="countdownStatusLabel" class="text-xs font-bold text-emerald-400 flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                        সময় বাকি আছে (Time Remaining)
+                    </span>
+                    <div class="grid grid-cols-4 gap-2 text-center">
+                        <div class="bg-slate-900/80 dark:bg-slate-950/80 text-white border border-white/10 rounded-2xl px-3 py-2 min-w-[62px]">
+                            <div id="cdDays" class="text-xl sm:text-2xl font-extrabold tabular-nums">00</div>
+                            <div class="text-[10px] text-slate-400 mt-0.5">দিন (Days)</div>
+                        </div>
+                        <div class="bg-slate-900/80 dark:bg-slate-950/80 text-white border border-white/10 rounded-2xl px-3 py-2 min-w-[62px]">
+                            <div id="cdHours" class="text-xl sm:text-2xl font-extrabold text-cyan-400 tabular-nums">00</div>
+                            <div class="text-[10px] text-slate-400 mt-0.5">ঘণ্টা (Hrs)</div>
+                        </div>
+                        <div class="bg-slate-900/80 dark:bg-slate-950/80 text-white border border-white/10 rounded-2xl px-3 py-2 min-w-[62px]">
+                            <div id="cdMinutes" class="text-xl sm:text-2xl font-extrabold text-emerald-400 tabular-nums">00</div>
+                            <div class="text-[10px] text-slate-400 mt-0.5">মিনিট (Min)</div>
+                        </div>
+                        <div class="bg-slate-900/80 dark:bg-slate-950/80 text-white border border-white/10 rounded-2xl px-3 py-2 min-w-[62px]">
+                            <div id="cdSeconds" class="text-xl sm:text-2xl font-extrabold text-amber-300 tabular-nums">00</div>
+                            <div class="text-[10px] text-slate-400 mt-0.5">সেকেন্ড</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Dashboard Stats & Progress Grid -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            
+            <!-- Progress Ring & Quick Add/Withdraw Card (6 cols) -->
+            <div class="lg:col-span-6 glass-card rounded-3xl p-5 sm:p-6 flex flex-col justify-between">
+                <div class="flex items-center justify-between mb-3">
+                    <span class="text-sm font-bold">লক্ষ্য পূরণের অগ্রগতি</span>
+                    <span id="goalStatusBadge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/25">চলমান</span>
+                </div>
+
+                <!-- Circular Ring + Balance Summary -->
+                <div class="flex flex-col sm:flex-row items-center gap-5 my-2">
+                    <div class="relative w-36 h-36 flex items-center justify-center shrink-0">
+                        <svg class="w-full h-full" viewBox="0 0 140 140">
+                            <defs>
+                                <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                                    <stop offset="0%" stop-color="#10b981" />
+                                    <stop offset="100%" stop-color="#06b6d4" />
+                                </linearGradient>
+                            </defs>
+                            <circle cx="70" cy="70" r="58" stroke="rgba(148,163,184,0.18)" stroke-width="11" fill="transparent" />
+                            <circle id="progressRing" class="progress-ring-circle" cx="70" cy="70" r="58" stroke="url(#ringGrad)" stroke-width="11" stroke-linecap="round" fill="transparent" stroke-dasharray="364.42" stroke-dashoffset="364.42" />
+                        </svg>
+                        <div class="absolute inset-0 flex flex-col items-center justify-center">
+                            <span id="progressPercentText" class="text-2xl sm:text-3xl font-extrabold">0%</span>
+                            <span class="text-[11px] text-slate-400">সম্পন্ন</span>
+                        </div>
+                    </div>
+
+                    <div class="flex-1 w-full space-y-2.5 text-center sm:text-left">
+                        <div>
+                            <p class="text-xs text-slate-400">মোট জমানো টাকা (Total Saved)</p>
+                            <p id="displaySavedAmount" class="text-3xl font-extrabold text-emerald-400 tabular-nums">৳ 0</p>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-500/15">
+                            <div>
+                                <p class="text-[11px] text-slate-400">টার্গেট (Target)</p>
+                                <p id="displayTargetAmount" class="text-sm sm:text-base font-bold tabular-nums">৳ 0</p>
+                            </div>
+                            <div>
+                                <p class="text-[11px] text-slate-400">বাকি আছে (Remaining)</p>
+                                <p id="displayRemainingAmount" class="text-sm sm:text-base font-bold text-amber-400 tabular-nums">৳ 0</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Smart Daily & Weekly Pace Box -->
+                <div class="grid grid-cols-2 gap-3 mt-4 pt-4 border-t border-slate-500/15">
+                    <div class="rounded-2xl bg-emerald-500/10 border border-emerald-500/20 p-3">
+                        <p class="text-[11px] text-slate-400 flex items-center gap-1"><i class="ph-bold ph-sun text-emerald-400"></i> প্রতিদিন জমাতে হবে</p>
+                        <p id="dailyTargetAmount" class="text-base sm:text-lg font-extrabold text-emerald-400 mt-0.5 tabular-nums">৳ 0 / দিন</p>
+                    </div>
+                    <div class="rounded-2xl bg-cyan-500/10 border border-cyan-500/20 p-3">
+                        <p class="text-[11px] text-slate-400 flex items-center gap-1"><i class="ph-bold ph-calendar text-cyan-400"></i> প্রতি সপ্তাহে জমাতে হবে</p>
+                        <p id="weeklyTargetAmount" class="text-base sm:text-lg font-extrabold text-cyan-400 mt-0.5 tabular-nums">৳ 0 / সপ্তাহ</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quick Deposit / Withdraw Entry Card (6 cols) -->
+            <div class="lg:col-span-6 glass-card rounded-3xl p-5 sm:p-6 flex flex-col justify-between">
+                <div>
+                    <h3 class="text-base font-bold mb-3 flex items-center gap-2">
+                        <i class="ph-duotone ph-wallet text-emerald-400 text-xl"></i>
+                        টাকা জমা বা খরচ হিসাব করুন
+                    </h3>
+
+                    <!-- Mode Toggle -->
+                    <div class="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-slate-500/10 mb-4">
+                        <button type="button" id="btnModeDeposit" onclick="setTxMode('deposit')" class="py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-emerald-500 text-slate-950 shadow transition">
+                            + টাকা জমা দিন (Add)
+                        </button>
+                        <button type="button" id="btnModeWithdraw" onclick="setTxMode('withdraw')" class="py-2.5 rounded-xl text-xs sm:text-sm font-bold text-slate-400 hover:text-rose-400 transition">
+                            - খরচ / উত্তোলন (Withdraw)
+                        </button>
+                    </div>
+
+                    <!-- Amount Input & Submit -->
+                    <form onsubmit="handleQuickTxSubmit(event)" class="space-y-3">
+                        <div class="flex gap-2">
+                            <div class="relative flex-1">
+                                <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-lg font-extrabold text-emerald-400">৳</span>
+                                <input type="number" id="txAmountInput" min="1" step="any" required placeholder="পরিমাণ লিখুন (যেমন: 500)" class="w-full pl-9 pr-3 py-3 rounded-2xl bg-slate-900/80 dark:bg-slate-950/80 text-white border border-slate-700/70 text-lg font-bold placeholder-slate-500 focus:outline-none focus:border-emerald-400">
+                            </div>
+                            <button type="submit" id="txSubmitBtn" class="px-6 py-3 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-extrabold text-sm shadow-lg shadow-emerald-500/20 transition active:scale-95 shrink-0">
+                                সেভ করুন
+                            </button>
+                        </div>
+
+                        <!-- Source Tag & Optional Note -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <select id="txTagSelect" class="px-3.5 py-2.5 rounded-xl bg-slate-900/80 dark:bg-slate-950/80 text-white border border-slate-700/70 text-xs font-medium focus:outline-none focus:border-emerald-400">
+                                <option value="Pocket Money">💵 পকেট মানি (Pocket Money)</option>
+                                <option value="bKash / Nagad">📱 bKash / Nagad</option>
+                                <option value="Tuition / Salary">💼 টিউশন / বেতন (Tuition/Salary)</option>
+                                <option value="Bonus / Gift">🎁 বোনাস / উপহার (Bonus)</option>
+                                <option value="Emergency">🚨 জরুরি প্রয়োজন (Emergency)</option>
+                            </select>
+                            <input type="text" id="txNoteInput" placeholder="নোট লিখুন (ঐচ্ছিক)..." class="px-3.5 py-2.5 rounded-xl bg-slate-900/80 dark:bg-slate-950/80 text-white border border-slate-700/70 text-xs placeholder-slate-500 focus:outline-none focus:border-emerald-400">
+                        </div>
+                    </form>
+                </div>
+
+                <!-- One-Tap Quick Amount Buttons -->
+                <div class="mt-4 pt-3 border-t border-slate-500/15">
+                    <p class="text-[11px] text-slate-400 mb-2">দ্রুত যোগ করুন (Quick Add):</p>
+                    <div class="flex flex-wrap gap-2">
+                        <button type="button" onclick="quickTapAmount(50)" class="px-3 py-1.5 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/25 text-emerald-400 text-xs font-bold transition active:scale-95">+৳50</button>
+                        <button type="button" onclick="quickTapAmount(100)" class="px-3 py-1.5 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/25 text-emerald-400 text-xs font-bold transition active:scale-95">+৳100</button>
+                        <button type="button" onclick="quickTapAmount(500)" class="px-3 py-1.5 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/25 text-emerald-400 text-xs font-bold transition active:scale-95">+৳500</button>
+                        <button type="button" onclick="quickTapAmount(1000)" class="px-3 py-1.5 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/25 text-emerald-400 text-xs font-bold transition active:scale-95">+৳1,000</button>
+                        <button type="button" onclick="quickTapAmount(5000)" class="px-3 py-1.5 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/25 text-emerald-400 text-xs font-bold transition active:scale-95">+৳5,000</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Searchable & Scrollable Transaction History -->
+        <section class="glass-card rounded-3xl p-5 sm:p-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                <div>
+                    <h3 class="text-base sm:text-lg font-bold flex items-center gap-2">
+                        <i class="ph-duotone ph-clock-counter-clockwise text-emerald-400 text-xl"></i>
+                        লেনদেনের ইতিহাস (Transaction History)
+                    </h3>
+                    <p id="txSummaryCount" class="text-xs text-slate-400">মোট ০ টি লেনদেন</p>
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <div class="relative flex-1 sm:w-52">
+                        <i class="ph ph-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                        <input type="text" id="searchInput" oninput="renderTransactions()" placeholder="নোট বা সোর্স খুঁজুন..." class="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-900/80 dark:bg-slate-950/80 text-white border border-slate-700/70 text-xs placeholder-slate-500 focus:outline-none focus:border-emerald-400">
+                    </div>
+                    <select id="filterSelect" onchange="renderTransactions()" class="px-3 py-2 rounded-xl bg-slate-900/80 dark:bg-slate-950/80 text-white border border-slate-700/70 text-xs focus:outline-none">
+                        <option value="all">সব (All)</option>
+                        <option value="deposit">জমা (+)</option>
+                        <option value="withdraw">খরচ (-)</option>
+                    </select>
+                </div>
+            </div>
+
+            <div id="transactionList" class="space-y-2.5 max-h-80 overflow-y-auto pr-1">
+                <!-- Transactions rendered dynamically -->
+            </div>
+        </section>
+    </main>
+
+    <!-- ================= MODAL 1: ADD / EDIT GOAL ================= -->
+    <div id="goalModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
+        <div class="glass-card w-full max-w-md rounded-3xl p-6 border border-white/15 shadow-2xl">
+            <div class="flex items-center justify-between mb-4">
+                <h3 id="goalModalTitle" class="text-lg font-bold">গোল সেটিংস</h3>
+                <button onclick="closeGoalModal()" class="p-1.5 rounded-xl text-slate-400 hover:text-white"><i class="ph-bold ph-x text-lg"></i></button>
+            </div>
+            <form onsubmit="handleGoalSave(event)" class="space-y-3.5">
+                <div>
+                    <label class="block text-xs text-slate-400 mb-1">গোলের নাম (Goal Name)</label>
+                    <input type="text" id="goalNameInput" required placeholder="যেমন: নতুন বাইক / ল্যাপটপ / ইমারজেন্সি ফান্ড" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/80 text-white border border-slate-700 text-sm focus:outline-none focus:border-cyan-400">
+                </div>
+                <div>
+                    <label class="block text-xs text-slate-400 mb-1">টার্গেট টাকার পরিমাণ (৳)</label>
+                    <input type="number" id="goalTargetInput" min="1" step="any" required placeholder="50000" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/80 text-white border border-slate-700 text-base font-bold focus:outline-none focus:border-cyan-400">
+                </div>
+                <div>
+                    <label class="block text-xs text-slate-400 mb-1">টার্গেট তারিখ ও সময় (Deadline)</label>
+                    <input type="datetime-local" id="goalDeadlineInput" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/80 text-white border border-slate-700 text-sm focus:outline-none focus:border-cyan-400">
+                </div>
+                <div class="flex items-center justify-between pt-3 gap-2">
+                    <button type="button" id="deleteGoalBtn" onclick="confirmDeleteGoal()" class="px-3.5 py-2.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 text-xs font-bold transition">গোল মুছুন</button>
+                    <div class="flex gap-2 ml-auto">
+                        <button type="button" onclick="closeGoalModal()" class="px-4 py-2.5 rounded-xl bg-slate-500/15 text-xs font-bold">বাতিল</button>
+                        <button type="submit" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-500 text-slate-950 text-xs font-extrabold">সেভ করুন</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ================= MODAL 2: SETTINGS, PIN LOCK & BACKUP ================= -->
+    <div id="settingsModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
+        <div class="glass-card w-full max-w-md rounded-3xl p-6 border border-white/15 shadow-2xl space-y-5">
+            <div class="flex items-center justify-between">
+                <h3 class="text-lg font-bold flex items-center gap-2"><i class="ph-bold ph-shield-check text-emerald-400"></i> সিকিউরিটি ও ব্যাকআপ</h3>
+                <button onclick="closeSettingsModal()" class="p-1.5 rounded-xl text-slate-400 hover:text-white"><i class="ph-bold ph-x text-lg"></i></button>
+            </div>
+
+            <!-- 4-Digit PIN Setup -->
+            <div class="p-4 rounded-2xl bg-slate-900/60 border border-slate-700/60 space-y-2">
+                <label class="block text-xs font-semibold text-emerald-400">৪-সংখ্যার প্রাইভেসি পিন লক (4-Digit PIN)</label>
+                <p class="text-[11px] text-slate-400">পিন সেট করলে অ্যাপ ওপেন করার সময় পাসওয়ার্ড চাইবে। বন্ধ করতে খালি রেখে সেভ দিন।</p>
+                <div class="flex gap-2 pt-1">
+                    <input type="password" inputmode="numeric" maxlength="4" id="pinSettingInput" placeholder="যেমন: 1234" class="flex-1 px-3.5 py-2 rounded-xl bg-slate-950 text-white border border-slate-700 text-sm tracking-widest font-bold focus:outline-none focus:border-emerald-400">
+                    <button type="button" onclick="savePinSetting()" class="px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 text-xs font-extrabold">পিন সেভ</button>
+                </div>
+            </div>
+
+            <!-- Export Backup & Share -->
+            <div class="grid grid-cols-2 gap-2.5">
+                <button type="button" onclick="exportBackupJSON()" class="flex items-center justify-center gap-1.5 py-3 px-3 rounded-2xl bg-slate-500/15 hover:bg-slate-500/25 text-xs font-bold transition">
+                    <i class="ph-bold ph-download-simple text-emerald-400 text-base"></i>
+                    <span>JSON ব্যাকআপ</span>
+                </button>
+                <button type="button" onclick="shareApp()" class="flex items-center justify-center gap-1.5 py-3 px-3 rounded-2xl bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-400 text-xs font-bold transition">
+                    <i class="ph-bold ph-share-network text-base"></i>
+                    <span>অ্যাপ শেয়ার</span>
+                </button>
+            </div>
+
+            <button type="button" onclick="closeSettingsModal()" class="w-full py-2.5 rounded-xl bg-slate-500/15 text-xs font-bold">বন্ধ করুন</button>
+        </div>
+    </div>
+
+    <!-- ================= MODAL 3: CUSTOM CONFIRMATION ================= -->
+    <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
+        <div class="glass-card w-full max-w-sm rounded-3xl p-6 text-center border border-white/15">
+            <div class="w-12 h-12 rounded-2xl bg-rose-500/20 text-rose-400 flex items-center justify-center mx-auto mb-3">
+                <i class="ph-bold ph-warning-circle text-2xl"></i>
+            </div>
+            <h4 id="confirmTitle" class="text-base font-bold mb-1">আপনি কি নিশ্চিত?</h4>
+            <p id="confirmDesc" class="text-xs text-slate-400 mb-5">এই কাজটি আর ফিরিয়ে আনা যাবে না।</p>
+            <div class="flex gap-2.5">
+                <button onclick="closeConfirmModal()" class="flex-1 py-2.5 rounded-xl bg-slate-500/15 text-xs font-bold">বাতিল</button>
+                <button id="confirmYesBtn" class="flex-1 py-2.5 rounded-xl bg-rose-500 text-white text-xs font-extrabold">হ্যাঁ, নিশ্চিত</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-24 opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="glass-card px-4 py-3 rounded-2xl border border-emerald-500/30 shadow-xl flex items-center gap-2.5">
+            <i id="toastIcon" class="ph-bold ph-check-circle text-emerald-400 text-lg"></i>
+            <span id="toastMsg" class="text-xs sm:text-sm font-semibold">সফলভাবে সেভ হয়েছে!</span>
+        </div>
+    </div>
+
+    <script>
+        // ================= STATE & STORAGE =================
+        const STORAGE_KEY = 'takaSaverPro_v2';
+
+        function getDefaultDeadlineISO(daysAhead = 45) {
+            const d = new Date();
+            d.setDate(d.getDate() + daysAhead);
+            d.setHours(23, 59, 0, 0);
+            const pad = n => String(n).padStart(2, '0');
+            return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+        }
+
+        function createInitialState() {
+            return {
+                activeGoalId: 'goal_1',
+                theme: 'dark',
+                pin: '',
+                goals: [
+                    {
+                        id: 'goal_1',
+                        name: 'স্বপ্নের বাইক / ল্যাপটপ ফান্ড',
+                        target: 50000,
+                        deadline: getDefaultDeadlineISO(45),
+                        transactions: [
+                            {
+                                id: 'tx_1',
+                                type: 'deposit',
+                                amount: 5000,
+                                tag: 'Pocket Money',
+                                note: 'প্রথম সেভিংস শুরু করলাম!',
+                                date: new Date().toISOString()
+                            }
+                        ]
+                    },
+                    {
+                        id: 'goal_2',
+                        name: 'ইমারজেন্সি ফান্ড (Emergency)',
+                        target: 20000,
+                        deadline: getDefaultDeadlineISO(90),
+                        transactions: []
+                    }
+                ]
+            };
+        }
+
+        let state = loadState();
+        let currentTxMode = 'deposit';
+        let editingNewGoal = false;
+        let enteredPinBuffer = '';
+        let celebratedGoalIds = new Set();
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return createInitialState();
+                const parsed = JSON.parse(raw);
+                if (!parsed || !Array.isArray(parsed.goals) || parsed.goals.length === 0) {
+                    return createInitialState();
+                }
+                return parsed;
+            } catch (err) {
+                return createInitialState();
+            }
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            } catch (err) {
+                showToast('স্টোরেজ সেভ সমস্যা হয়েছে!', 'error');
+            }
+        }
+
+        function getActiveGoal() {
+            return state.goals.find(g => g.id === state.activeGoalId) || state.goals[0];
+        }
+
+        // ================= FORMATTERS =================
+        function formatBDT(num) {
+            const val = Number(num) || 0;
+            return '৳ ' + val.toLocaleString('en-IN', { maximumFractionDigits: 0 });
+        }
+
+        function formatExactTimestamp(isoStr) {
+            const d = new Date(isoStr);
+            if (isNaN(d.getTime())) return 'তারিখ নেই';
+            return d.toLocaleString('en-US', {
+                day: 'numeric',
+                month: 'short',
+                year: 'numeric',
+                hour: 'numeric',
+                minute: '2-digit',
+                hour12: true
+            });
+        }
+
+        // ================= THEME & PIN LOCK =================
+        function applyTheme() {
+            const htmlEl = document.documentElement;
+            const iconEl = document.getElementById('themeIcon');
+            if (state.theme === 'light') {
+                htmlEl.classList.remove('dark');
+                iconEl.className = 'ph-bold ph-moon text-lg text-slate-700';
+            } else {
+                htmlEl.classList.add('dark');
+                iconEl.className = 'ph-bold ph-sun text-lg text-amber-400';
+            }
+        }
+
+        function toggleTheme() {
+            state.theme = state.theme === 'dark' ? 'light' : 'dark';
+            saveState();
+            applyTheme();
+        }
+
+        function checkPinLockOnLoad() {
+            const lockBtn = document.getElementById('quickLockBtn');
+            if (state.pin && state.pin.length === 4) {
+                lockBtn.classList.remove('hidden');
+                document.getElementById('pinScreen').classList.remove('hidden');
+            } else {
+                lockBtn.classList.add('hidden');
+                document.getElementById('pinScreen').classList.add('hidden');
+            }
+        }
+
+        function lockAppNow() {
+            if (state.pin && state.pin.length === 4) {
+                enteredPinBuffer = '';
+                updatePinDotsUI();
+                document.getElementById('pinScreen').classList.remove('hidden');
+            }
+        }
+
+        function enterPin(digit) {
+            if (enteredPinBuffer.length >= 4) return;
+            enteredPinBuffer += digit;
+            updatePinDotsUI();
+
+            if (enteredPinBuffer.length === 4) {
+                if (enteredPinBuffer === state.pin) {
+                    document.getElementById('pinScreen').classList.add('hidden');
+                    enteredPinBuffer = '';
+                    updatePinDotsUI();
+                    showToast('আনলক সফল হয়েছে!', 'success');
+                } else {
+                    document.getElementById('pinErrorMsg').textContent = 'ভুল পিন! আবার চেষ্টা করুন।';
+                    document.getElementById('pinErrorMsg').className = 'text-rose-400 text-sm font-semibold mb-6';
+                    setTimeout(() => {
+                        enteredPinBuffer = '';
+                        updatePinDotsUI();
+                    }, 300);
+                }
+            }
+        }
+
+        function clearPin() {
+            enteredPinBuffer = '';
+            updatePinDotsUI();
+        }
+
+        function updatePinDotsUI() {
+            const dots = document.getElementById('pinDots').children;
+            for (let i = 0; i < 4; i++) {
+                dots[i].className = i < enteredPinBuffer.length
+                    ? 'w-4 h-4 rounded-full bg-emerald-400 scale-110 transition-all'
+                    : 'w-4 h-4 rounded-full border-2 border-slate-600 transition-all';
+            }
+        }
+
+        function promptPinReset() {
+            openConfirmModal(
+                'পিন লক রিসেট করবেন?',
+                'পিন মুছে ফেললে অ্যাপটি আনলক হয়ে যাবে (আপনার সেভিংস ডেটা নিরাপদ থাকবে)।',
+                () => {
+                    state.pin = '';
+                    saveState();
+                    checkPinLockOnLoad();
+                    showToast('পিন রিসেট করা হয়েছে।', 'info');
+                }
+            );
+        }
+
+        // ================= RENDERING DASHBOARD =================
+        function renderAll() {
+            applyTheme();
+            renderGoalTabs();
+
+            const goal = getActiveGoal();
+            const saved = goal.transactions.reduce((sum, tx) => {
+                return tx.type === 'deposit' ? sum + Number(tx.amount) : sum - Number(tx.amount);
+            }, 0);
+            const safeSaved = Math.max(0, saved);
+            const target = Math.max(1, Number(goal.target) || 1);
+            const remaining = Math.max(0, target - safeSaved);
+            const rawPercent = (safeSaved / target) * 100;
+            const clampedPercent = Math.min(100, Math.max(0, rawPercent));
+
+            document.getElementById('displayGoalName').textContent = goal.name;
+            document.getElementById('displayDeadlineText').textContent = formatExactTimestamp(goal.deadline);
+            document.getElementById('displaySavedAmount').textContent = formatBDT(safeSaved);
+            document.getElementById('displayTargetAmount').textContent = formatBDT(target);
+            document.getElementById('displayRemainingAmount').textContent = formatBDT(remaining);
+            document.getElementById('progressPercentText').textContent = `${rawPercent.toFixed(1).replace(/\.0$/, '')}%`;
+
+            // Update SVG Ring (circumference = 2 * pi * 58 ≈ 364.42)
+            const circumference = 364.42;
+            const offset = circumference - (clampedPercent / 100) * circumference;
+            document.getElementById('progressRing').style.strokeDashoffset = offset;
+
+            // Status Badge & Celebration
+            const statusBadge = document.getElementById('goalStatusBadge');
+            if (safeSaved >= target) {
+                statusBadge.textContent = 'লক্ষ্য পূরণ! 🎉';
+                statusBadge.className = 'text-xs font-extrabold px-3 py-1 rounded-full bg-emerald-400 text-slate-950 shadow';
+                if (!celebratedGoalIds.has(goal.id) && typeof confetti === 'function') {
+                    celebratedGoalIds.add(goal.id);
+                    confetti({ particleCount: 80, spread: 70, origin: { y: 0.6 } });
+                }
+            } else {
+                celebratedGoalIds.delete(goal.id);
+                statusBadge.textContent = 'চলমান (Active)';
+                statusBadge.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/25';
+            }
+
+            // Daily & Weekly Pace Calculation
+            const now = new Date();
+            const deadline = new Date(goal.deadline);
+            const diffMs = deadline - now;
+            const dailyEl = document.getElementById('dailyTargetAmount');
+            const weeklyEl = document.getElementById('weeklyTargetAmount');
+
+            if (remaining <= 0) {
+                dailyEl.textContent = 'লক্ষ্য সম্পন্ন ✅';
+                weeklyEl.textContent = 'লক্ষ্য সম্পন্ন ✅';
+            } else if (diffMs <= 0) {
+                dailyEl.textContent = `${formatBDT(remaining)} (সময় শেষ)`;
+                weeklyEl.textContent = `${formatBDT(remaining)} (সময় শেষ)`;
+            } else {
+                const daysLeft = Math.max(1, Math.ceil(diffMs / (1000 * 60 * 60 * 24)));
+                const weeksLeft = Math.max(1, daysLeft / 7);
+                const dailyNeeded = Math.ceil(remaining / daysLeft);
+                const weeklyNeeded = daysLeft <= 7 ? remaining : Math.ceil(remaining / weeksLeft);
+
+                dailyEl.textContent = `${formatBDT(dailyNeeded)} / দিন`;
+                weeklyEl.textContent = `${formatBDT(weeklyNeeded)} / সপ্তাহ`;
+            }
+
+            renderTransactions();
+        }
+
+        function renderGoalTabs() {
+            const container = document.getElementById('goalTabsContainer');
+            const activeId = getActiveGoal().id;
+
+            container.innerHTML = state.goals.map(g => {
+                const isActive = g.id === activeId;
+                return `
+                    <button onclick="switchGoal('${g.id}')" class="px-4 py-2 rounded-2xl text-xs font-bold whitespace-nowrap transition flex items-center gap-1.5 ${isActive ? 'bg-gradient-to-r from-emerald-500 to-cyan-500 text-slate-950 shadow-md shadow-emerald-500/20' : 'glass-card hover:border-emerald-500/40'}">
+                        <i class="ph-fill ph-target"></i>
+                        <span>${escapeHTML(g.name)}</span>
+                    </button>
+                `;
+            }).join('') + `
+                <button onclick="openNewGoalModal()" class="px-3.5 py-2 rounded-2xl text-xs font-bold bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 border border-emerald-500/30 whitespace-nowrap transition flex items-center gap-1">
+                    <i class="ph-bold ph-plus"></i>
+                    <span>নতুন গোল</span>
+                </button>
+            `;
+        }
+
+        function switchGoal(goalId) {
+            state.activeGoalId = goalId;
+            saveState();
+            renderAll();
+            tickCountdown();
+        }
+
+        // ================= LIVE COUNTDOWN TIMER =================
+        function tickCountdown() {
+            const goal = getActiveGoal();
+            const targetTime = new Date(goal.deadline).getTime();
+            const distance = targetTime - Date.now();
+            const labelEl = document.getElementById('countdownStatusLabel');
+
+            if (isNaN(targetTime) || distance <= 0) {
+                document.getElementById('cdDays').textContent = '00';
+                document.getElementById('cdHours').textContent = '00';
+                document.getElementById('cdMinutes').textContent = '00';
+                document.getElementById('cdSeconds').textContent = '00';
+                labelEl.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-400"></span> সময়সীমা শেষ হয়েছে`;
+                labelEl.className = 'text-xs font-bold text-amber-400 flex items-center gap-1.5';
+                return;
+            }
+
+            const days = Math.floor(distance / (1000 * 60 * 60 * 24));
+            const hours = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+            const minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
+            const seconds = Math.floor((distance % (1000 * 60)) / 1000);
+
+            document.getElementById('cdDays').textContent = String(days).padStart(2, '0');
+            document.getElementById('cdHours').textContent = String(hours).padStart(2, '0');
+            document.getElementById('cdMinutes').textContent = String(minutes).padStart(2, '0');
+            document.getElementById('cdSeconds').textContent = String(seconds).padStart(2, '0');
+
+            labelEl.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> সময় বাকি আছে (Time Remaining)`;
+            labelEl.className = 'text-xs font-bold text-emerald-400 flex items-center gap-1.5';
+        }
+
+        // ================= TRANSACTIONS =================
+        function setTxMode(mode) {
+            currentTxMode = mode;
+            const btnDep = document.getElementById('btnModeDeposit');
+            const btnWit = document.getElementById('btnModeWithdraw');
+            const subBtn = document.getElementById('txSubmitBtn');
+
+            if (mode === 'deposit') {
+                btnDep.className = 'py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-emerald-500 text-slate-950 shadow transition';
+                btnWit.className = 'py-2.5 rounded-xl text-xs sm:text-sm font-bold text-slate-400 hover:text-rose-400 transition';
+                subBtn.className = 'px-6 py-3 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-extrabold text-sm shadow-lg shadow-emerald-500/20 transition active:scale-95 shrink-0';
+                subBtn.textContent = 'জমা করুন';
+            } else {
+                btnWit.className = 'py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-rose-500 text-white shadow transition';
+                btnDep.className = 'py-2.5 rounded-xl text-xs sm:text-sm font-bold text-slate-400 hover:text-emerald-400 transition';
+                subBtn.className = 'px-6 py-3 rounded-2xl bg-gradient-to-r from-rose-500 to-pink-600 hover:from-rose-400 hover:to-pink-500 text-white font-extrabold text-sm shadow-lg shadow-rose-500/20 transition active:scale-95 shrink-0';
+                subBtn.textContent = 'খরচ সেভ';
+            }
+        }
+
+        function quickTapAmount(amt) {
+            setTxMode('deposit');
+            document.getElementById('txAmountInput').value = amt;
+            addTransaction(amt, 'deposit');
+        }
+
+        function handleQuickTxSubmit(e) {
+            e.preventDefault();
+            const amount = parseFloat(document.getElementById('txAmountInput').value);
+            if (isNaN(amount) || amount <= 0) {
+                showToast('সঠিক টাকার পরিমাণ লিখুন!', 'error');
+                return;
+            }
+            addTransaction(amount, currentTxMode);
+        }
+
+        function addTransaction(amount, type) {
+            const goal = getActiveGoal();
+            const currentSaved = goal.transactions.reduce((sum, tx) => tx.type === 'deposit' ? sum + Number(tx.amount) : sum - Number(tx.amount), 0);
+
+            if (type === 'withdraw' && amount > currentSaved) {
+                showToast(`পর্যাপ্ত ব্যালেন্স নেই! বর্তমান ব্যালেন্স: ${formatBDT(currentSaved)}`, 'error');
+                return;
+            }
+
+            const tag = document.getElementById('txTagSelect').value;
+            const note = document.getElementById('txNoteInput').value.trim();
+
+            goal.transactions.push({
+                id: 'tx_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                type,
+                amount,
+                tag,
+                note: note || (type === 'deposit' ? `${tag} থেকে জমা` : `${tag} বাবদ খরচ`),
+                date: new Date().toISOString()
+            });
+
+            document.getElementById('txAmountInput').value = '';
+            document.getElementById('txNoteInput').value = '';
+
+            saveState();
+            renderAll();
+            showToast(type === 'deposit' ? `${formatBDT(amount)} জমা হয়েছে!` : `${formatBDT(amount)} খরচ হিসাব হয়েছে।`, type === 'deposit' ? 'success' : 'info');
+        }
+
+        function renderTransactions() {
+            const goal = getActiveGoal();
+            const listEl = document.getElementById('transactionList');
+            const search = document.getElementById('searchInput').value.toLowerCase().trim();
+            const filter = document.getElementById('filterSelect').value;
+
+            document.getElementById('txSummaryCount').textContent = `মোট ${goal.transactions.length} টি লেনদেন`;
+
+            const filtered = [...goal.transactions]
+                .sort((a, b) => new Date(b.date) - new Date(a.date))
+                .filter(tx => {
+                    const matchType = filter === 'all' || tx.type === filter;
+                    const matchText = !search ||
+                        (tx.note && tx.note.toLowerCase().includes(search)) ||
+                        (tx.tag && tx.tag.toLowerCase().includes(search)) ||
+                        String(tx.amount).includes(search);
+                    return matchType && matchText;
+                });
+
+            if (filtered.length === 0) {
+                listEl.innerHTML = `
+                    <div class="text-center py-8 px-4 rounded-2xl border border-dashed border-slate-500/25">
+                        <p class="text-sm font-semibold text-slate-400">কোনো লেনদেন পাওয়া যায়নি</p>
+                        <p class="text-xs text-slate-500 mt-1">উপর থেকে টাকা জমা দিয়ে আপনার সেভিংস যাত্রা শুরু করুন!</p>
+                    </div>
+                `;
+                return;
+            }
+
+            listEl.innerHTML = filtered.map(tx => {
+                const isDep = tx.type === 'deposit';
+                return `
+                    <div class="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-slate-900/50 dark:bg-slate-950/60 border border-slate-500/15 hover:border-slate-500/30 transition">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <div class="w-9 h-9 rounded-xl ${isDep ? 'bg-emerald-500/15 text-emerald-400' : 'bg-rose-500/15 text-rose-400'} flex items-center justify-center shrink-0">
+                                <i class="ph-bold ${isDep ? 'ph-arrow-down-left' : 'ph-arrow-up-right'} text-base"></i>
+                            </div>
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <span class="text-xs sm:text-sm font-bold truncate">${escapeHTML(tx.note)}</span>
+                                    <span class="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-slate-500/15 text-slate-300">${escapeHTML(tx.tag)}</span>
+                                </div>
+                                <p class="text-[11px] text-slate-400 mt-0.5">${formatExactTimestamp(tx.date)}</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2.5 shrink-0">
+                            <span class="text-sm sm:text-base font-extrabold ${isDep ? 'text-emerald-400' : 'text-rose-400'} tabular-nums">
+                                ${isDep ? '+' : '-'} ${formatBDT(tx.amount)}
+                            </span>
+                            <button onclick="deleteTransaction('${tx.id}')" title="মুছুন" class="p-1.5 rounded-lg text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 transition">
+                                <i class="ph-bold ph-trash text-sm"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function deleteTransaction(txId) {
+            openConfirmModal(
+                'লেনদেন মুছবেন?',
+                'এই এন্ট্রিটি মুছে ফেললে আপনার ব্যালেন্স পুনরায় হিসাব করা হবে।',
+                () => {
+                    const goal = getActiveGoal();
+                    goal.transactions = goal.transactions.filter(t => t.id !== txId);
+                    saveState();
+                    renderAll();
+                    showToast('লেনদেন মুছে ফেলা হয়েছে।', 'info');
+                }
+            );
+        }
+
+        // ================= GOAL MODAL =================
+        function openEditGoalModal() {
+            editingNewGoal = false;
+            const goal = getActiveGoal();
+            document.getElementById('goalModalTitle').textContent = 'গোল এডিট করুন (Edit Goal)';
+            document.getElementById('goalNameInput').value = goal.name;
+            document.getElementById('goalTargetInput').value = goal.target;
+            document.getElementById('goalDeadlineInput').value = goal.deadline;
+            document.getElementById('deleteGoalBtn').style.display = state.goals.length > 1 ? 'inline-block' : 'none';
+            document.getElementById('goalModal').classList.remove('hidden');
+            document.getElementById('goalModal').classList.add('flex');
+        }
+
+        function openNewGoalModal() {
+            editingNewGoal = true;
+            document.getElementById('goalModalTitle').textContent = 'নতুন সেভিংস গোল (New Goal)';
+            document.getElementById('goalNameInput').value = '';
+            document.getElementById('goalTargetInput').value = '';
+            document.getElementById('goalDeadlineInput').value = getDefaultDeadlineISO(30);
+            document.getElementById('deleteGoalBtn').style.display = 'none';
+            document.getElementById('goalModal').classList.remove('hidden');
+            document.getElementById('goalModal').classList.add('flex');
+        }
+
+        function closeGoalModal() {
+            document.getElementById('goalModal').classList.add('hidden');
+            document.getElementById('goalModal').classList.remove('flex');
+        }
+
+        function handleGoalSave(e) {
+            e.preventDefault();
+            const name = document.getElementById('goalNameInput').value.trim();
+            const target = parseFloat(document.getElementById('goalTargetInput').value);
+            const deadline = document.getElementById('goalDeadlineInput').value;
+
+            if (!name || isNaN(target) || target <= 0 || !deadline) {
+                showToast('সব তথ্য সঠিকভাবে পূরণ করুন।', 'error');
+                return;
+            }
+
+            if (editingNewGoal) {
+                const newId = 'goal_' + Date.now();
+                state.goals.push({
+                    id: newId,
+                    name,
+                    target,
+                    deadline,
+                    transactions: []
+                });
+                state.activeGoalId = newId;
+                showToast('নতুন গোল তৈরি হয়েছে!', 'success');
+            } else {
+                const goal = getActiveGoal();
+                goal.name = name;
+                goal.target = target;
+                goal.deadline = deadline;
+                showToast('গোল আপডেট হয়েছে!', 'success');
+            }
+
+            saveState();
+            closeGoalModal();
+            renderAll();
+            tickCountdown();
+        }
+
+        function confirmDeleteGoal() {
+            if (state.goals.length <= 1) return;
+            closeGoalModal();
+            openConfirmModal(
+                'গোলটি সম্পূর্ণ মুছবেন?',
+                'এই গোলের সব সেভিংস ইতিহাস চিরতরে মুছে যাবে।',
+                () => {
+                    state.goals = state.goals.filter(g => g.id !== state.activeGoalId);
+                    state.activeGoalId = state.goals[0].id;
+                    saveState();
+                    renderAll();
+                    tickCountdown();
+                    showToast('গোল মুছে ফেলা হয়েছে।', 'info');
+                }
+            );
+        }
+
+        // ================= SETTINGS, BACKUP & SHARE =================
+        function openSettingsModal() {
+            document.getElementById('pinSettingInput').value = state.pin || '';
+            document.getElementById('settingsModal').classList.remove('hidden');
+            document.getElementById('settingsModal').classList.add('flex');
+        }
+
+        function closeSettingsModal() {
+            document.getElementById('settingsModal').classList.add('hidden');
+            document.getElementById('settingsModal').classList.remove('flex');
+        }
+
+        function savePinSetting() {
+            const val = document.getElementById('pinSettingInput').value.trim();
+            if (val && !/^\d{4}$/.test(val)) {
+                showToast('পিন অবশ্যই ৪ সংখ্যার হতে হবে (যেমন: 1234)', 'error');
+                return;
+            }
+            state.pin = val;
+            saveState();
+            checkPinLockOnLoad();
+            showToast(val ? '৪-সংখ্যার পিন লক চালু হয়েছে!' : 'পিন লক বন্ধ করা হয়েছে।', 'success');
+        }
+
+        function exportBackupJSON() {
+            const dataStr = JSON.stringify(state, null, 2);
+            const blob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `TakaSaver_Pro_Backup_${new Date().toISOString().slice(0, 10)}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('JSON ব্যাকআপ ডাউনলোড হয়েছে!', 'success');
+        }
+
+        function shareApp() {
+            const shareUrl = window.location.href;
+            if (navigator.share && shareUrl.startsWith('http')) {
+                navigator.share({
+                    title: 'TakaSaver Pro — Smart Savings Tracker',
+                    text: 'আমার স্মার্ট সেভিংস ও গোল ট্র্যাকার অ্যাপ ব্যবহার করে দেখুন!',
+                    url: shareUrl
+                }).catch(() => {});
+            } else {
+                const tempInput = document.createElement('input');
+                tempInput.value = shareUrl;
+                document.body.appendChild(tempInput);
+                tempInput.select();
+                document.execCommand('copy');
+                document.body.removeChild(tempInput);
+                showToast('অ্যাপ লিংক কপি হয়েছে!', 'success');
+            }
+        }
+
+        // ================= CUSTOM CONFIRM & TOAST =================
+        let confirmCallback = null;
+
+        function openConfirmModal(title, desc, onYes) {
+            document.getElementById('confirmTitle').textContent = title;
+            document.getElementById('confirmDesc').textContent = desc;
+            confirmCallback = onYes;
+            document.getElementById('confirmModal').classList.remove('hidden');
+            document.getElementById('confirmModal').classList.add('flex');
+        }
+
+        function closeConfirmModal() {
+            document.getElementById('confirmModal').classList.add('hidden');
+            document.getElementById('confirmModal').classList.remove('flex');
+            confirmCallback = null;
+        }
+
+        document.getElementById('confirmYesBtn').addEventListener('click', () => {
+            if (typeof confirmCallback === 'function') confirmCallback();
+            closeConfirmModal();
+        });
+
+        let toastTimer;
+        function showToast(msg, type = 'success') {
+            const toast = document.getElementById('toast');
+            const msgEl = document.getElementById('toastMsg');
+            const iconEl = document.getElementById('toastIcon');
+
+            msgEl.textContent = msg;
+            if (type === 'error') {
+                iconEl.className = 'ph-bold ph-warning-circle text-rose-400 text-lg';
+            } else if (type === 'info') {
+                iconEl.className = 'ph-bold ph-info text-cyan-400 text-lg';
+            } else {
+                iconEl.className = 'ph-bold ph-check-circle text-emerald-400 text-lg';
+            }
+
+            toast.classList.remove('translate-y-24', 'opacity-0');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add('translate-y-24', 'opacity-0');
+            }, 3000);
+        }
+
+        function escapeHTML(str) {
+            return String(str).replace(/[&<>"']/g, m => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[m]));
+        }
+
+        // ================= BOOTSTRAP =================
+        window.addEventListener('DOMContentLoaded', () => {
+            checkPinLockOnLoad();
+            renderAll();
+            tickCountdown();
+            setInterval(tickCountdown, 1000);
+        });
+    </script>
+</body>
+</html>
